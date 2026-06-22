@@ -1,0 +1,84 @@
+import os
+import random
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+
+
+def run_validation_tests():
+    raw_data = [random.randint(-12000, 12000) for _ in range(10)]
+    raw_series = pd.Series(raw_data)
+    cleaned = raw_series[(raw_series >= -10000) & (raw_series <= 10000)]
+    assert all(cleaned >= -10000) and all(cleaned <= 10000)
+
+    test_df = pd.DataFrame({'Data': [10, 20, 30]})
+    test_df.to_csv('test_io.csv', index=False)
+    if os.path.exists('test_io.csv'):
+        os.remove('test_io.csv')
+
+
+if __name__ == "__main__":
+    run_validation_tests()
+
+    raw_elements = [random.randint(-15000, 15000) for _ in range(1100)]
+    series_raw = pd.Series(raw_elements)
+
+    series_no_nan = series_raw.dropna()
+    series_int = series_no_nan[series_no_nan.apply(lambda x: isinstance(x, (int, np.integer)))]
+    series_cleaned = series_int[(series_int >= -10000) & (series_int <= 10000)]
+    series = series_cleaned.head(1000).reset_index(drop=True)
+
+    print("Фрагмент обработанного набора данных (первые 10 строк):")
+    print(series.head(10))
+    print(f"Размерность массива данных: {len(series)}\n")
+
+    series.to_csv('generated_data.csv', index=True, header=['Значение'])
+
+    min_value = series.min()
+    duplicates = series.duplicated().sum()
+    max_value = series.max()
+    sum_value = series.sum()
+    std_value = series.std()
+
+    print("Статистические характеристики выборки:")
+    print(f"Минимальное значение: {min_value}")
+    print(f"Количество повторов: {duplicates}")
+    print(f"Максимальное значение: {max_value}")
+    print(f"Сумма значений: {sum_value}")
+    print(f"Среднеквадратическое отклонение: {std_value:.2f}\n")
+
+    df = pd.DataFrame({'Исходные данные': series})
+    df['По возрастанию'] = sorted(series)
+    df['По убыванию'] = sorted(series, reverse=True)
+
+    os.makedirs('plots', exist_ok=True)
+
+    plt.figure(figsize=(8, 4))
+    plt.plot(series)
+    plt.title("Линейный график исходных данных")
+    plt.xlabel("Индекс")
+    plt.ylabel("Значение")
+    plt.grid(True)
+    plt.savefig('plots/linear_plot.png', dpi=300)
+    plt.close()
+
+    plt.figure(figsize=(8, 4))
+    rounded = series.round(-2)
+    plt.hist(rounded, bins=20, edgecolor='black')
+    plt.title("Гистограмма округленных данных")
+    plt.xlabel("Значение")
+    plt.ylabel("Частота")
+    plt.grid(True)
+    plt.savefig('plots/histogram_plot.png', dpi=300)
+    plt.close()
+
+    plt.figure(figsize=(8, 4))
+    plt.plot(df['По возрастанию'], label='Возрастание')
+    plt.plot(df['По убыванию'], label='Убывание')
+    plt.title("Сортированные данные")
+    plt.xlabel("Индекс")
+    plt.ylabel("Значение")
+    plt.legend()
+    plt.grid(True)
+    plt.savefig('plots/sorted_plot.png', dpi=300)
+    plt.close()
